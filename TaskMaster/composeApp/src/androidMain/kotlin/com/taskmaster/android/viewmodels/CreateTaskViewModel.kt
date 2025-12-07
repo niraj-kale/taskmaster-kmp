@@ -6,6 +6,7 @@ import com.taskmaster.core.utils.Result
 import com.taskmaster.domain.entities.Task
 import com.taskmaster.domain.repositories.AuthRepository
 import com.taskmaster.domain.usecases.CreateTaskUseCase
+import com.taskmaster.domain.usecases.UpdateTaskUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,12 +20,13 @@ data class CreateTaskUiState(
 
 class CreateTaskViewModel(
     private val createTaskUseCase: CreateTaskUseCase,
+    private val updateTaskUseCase: UpdateTaskUseCase,
     private val authRepository: AuthRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(CreateTaskUiState())
     val uiState: StateFlow<CreateTaskUiState> = _uiState.asStateFlow()
 
-    fun createTask(title: String, description: String) {
+    fun createTask(title: String, description: String, categoryId: String? = null) {
         viewModelScope.launch {
             val currentUser = authRepository.getCurrentUser()
             if (currentUser == null) {
@@ -41,9 +43,30 @@ class CreateTaskViewModel(
                 description = description,
                 isCompleted = false,
                 createdAt = System.currentTimeMillis(),
-                userId = currentUser.id
+                userId = currentUser.id,
+                categoryId = categoryId
             )
             when (val result = createTaskUseCase(task)) {
+                is Result.Success -> {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        task = result.data
+                    )
+                }
+                is Result.Error -> {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        error = result.exception.message ?: result.exception.toString()
+                    )
+                }
+            }
+        }
+    }
+
+    fun updateTask(task: Task) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+            when (val result = updateTaskUseCase(task)) {
                 is Result.Success -> {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,

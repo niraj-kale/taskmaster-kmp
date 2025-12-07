@@ -18,7 +18,8 @@ data class TaskListUiState(
     val isLoading: Boolean = false,
     val isOperationLoading: Boolean = false,
     val error: String? = null,
-    val isOffline: Boolean = false
+    val isOffline: Boolean = false,
+    val selectedCategoryId: String? = null
 )
 
 class TaskListViewModel(
@@ -41,7 +42,7 @@ class TaskListViewModel(
             }
 
             _uiState.value = _uiState.value.copy(isLoading = true, error = null, isOffline = false)
-            when (val result = getTasksUseCase(currentUser.id)) {
+            when (val result = getTasksUseCase(currentUser.id, _uiState.value.selectedCategoryId)) {
                 is Result.Success -> {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
@@ -97,5 +98,10 @@ class TaskListViewModel(
                 }
             }
         }
+    }
+
+    fun setSelectedCategory(categoryId: String?) {
+        _uiState.value = _uiState.value.copy(selectedCategoryId = categoryId)
+        loadTasks()
     }
 }

@@ -7,7 +7,20 @@ import com.taskmaster.domain.repositories.TaskRepository
 class GetTasksUseCase(
     private val taskRepository: TaskRepository
 ) {
-    suspend operator fun invoke(userId: String): Result<List<Task>> {
-        return taskRepository.getTasks(userId)
+    suspend operator fun invoke(
+        userId: String,
+        filterByCategory: String? = null
+    ): Result<List<Task>> {
+        return when (val result = taskRepository.getTasks(userId)) {
+            is Result.Success -> {
+                val filteredTasks = if (filterByCategory != null) {
+                    result.data.filter { it.categoryId == filterByCategory }
+                } else {
+                    result.data
+                }
+                Result.Success(filteredTasks)
+            }
+            is Result.Error -> result
+        }
     }
 }

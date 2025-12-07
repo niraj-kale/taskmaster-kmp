@@ -3,12 +3,14 @@ package com.taskmaster.data.repositories
 import com.taskmaster.core.utils.Result
 import com.taskmaster.data.datasources.local.TaskLocalDataSource
 import com.taskmaster.data.datasources.remote.TaskRemoteDataSource
+import com.taskmaster.data.sync.SyncManager
 import com.taskmaster.domain.entities.Task
 import com.taskmaster.domain.repositories.TaskRepository
 
 class TaskRepositoryImpl(
     private val taskRemoteDataSource: TaskRemoteDataSource,
-    private val taskLocalDataSource: TaskLocalDataSource
+    private val taskLocalDataSource: TaskLocalDataSource,
+    private val syncManager: SyncManager
 ) : TaskRepository {
 
     override suspend fun getTasks(userId: String): Result<List<Task>> {
@@ -42,47 +44,65 @@ class TaskRepositoryImpl(
         // Write to local first
         taskLocalDataSource.insertTask(task)
         
-        // Then try remote
-        return try {
-            when (val result = taskRemoteDataSource.createTask(task)) {
-                is Result.Success -> result
-                is Result.Error -> Result.Success(task) // Local saved, return success
-            }
+        // Queue for sync
+        syncManager.enqueue(
+            entityId = task.id,
+            entityType = SyncManager.EntityType.TASK,
+            operation = SyncManager.Operation.CREATE,
+            payload = task
+        )
+
+        // Try immediate sync (best effort)
+        try {
+            syncManager.processQueue()
         } catch (e: Exception) {
-            // Offline mode - return success with local data
-            Result.Success(task)
+            // Ignore, background worker will handle it
         }
+
+        return Result.Success(task)
     }
 
     override suspend fun updateTask(task: Task): Result<Task> {
         // Write to local first
         taskLocalDataSource.updateTask(task)
         
-        // Then try remote
-        return try {
-            when (val result = taskRemoteDataSource.updateTask(task)) {
-                is Result.Success -> result
-                is Result.Error -> Result.Success(task) // Local saved, return success
-            }
+        // Queue for sync
+        syncManager.enqueue(
+            entityId = task.id,
+            entityType = SyncManager.EntityType.TASK,
+            operation = SyncManager.Operation.UPDATE,
+            payload = task
+        )
+
+        // Try immediate sync (best effort)
+        try {
+            syncManager.processQueue()
         } catch (e: Exception) {
-            // Offline mode - return success with local data
-            Result.Success(task)
+            // Ignore, background worker will handle it
         }
+
+        return Result.Success(task)
     }
 
     override suspend fun deleteTask(taskId: String): Result<Unit> {
         // Delete from local first
         taskLocalDataSource.deleteTask(taskId)
         
-        // Then try remote
-        return try {
-            when (val result = taskRemoteDataSource.deleteTask(taskId)) {
-                is Result.Success -> result
-                is Result.Error -> Result.Success(Unit) // Local deleted, return success
-            }
+        // Queue for sync
+        syncManager.enqueue(
+            entityId = taskId,
+            entityType = SyncManager.EntityType.TASK,
+            operation = SyncManager.Operation.DELETE,
+            payload = null
+        )
+
+        // Try immediate sync (best effort)
+        try {
+            syncManager.processQueue()
         } catch (e: Exception) {
-            // Offline mode - return success
-            Result.Success(Unit)
+            // Ignore, background worker will handle it
         }
+
+        return Result.Success(Unit)
     }
 }

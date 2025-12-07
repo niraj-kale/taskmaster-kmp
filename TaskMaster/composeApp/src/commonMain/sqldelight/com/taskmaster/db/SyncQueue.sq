@@ -1,0 +1,25 @@
+CREATE TABLE SyncQueue (
+    id TEXT NOT NULL PRIMARY KEY,
+    entityId TEXT NOT NULL,
+    entityType TEXT NOT NULL, -- 'TASK' or 'CATEGORY'
+    operation TEXT NOT NULL, -- 'CREATE', 'UPDATE', 'DELETE'
+    payload TEXT, -- JSON string of the entity
+    timestamp INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'PENDING' -- 'PENDING', 'IN_PROGRESS'
+);
+
+insertSyncItem:
+INSERT OR REPLACE INTO SyncQueue(id, entityId, entityType, operation, payload, timestamp, status)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+getAllPending:
+SELECT * FROM SyncQueue WHERE status = 'PENDING' ORDER BY timestamp ASC;
+
+updateStatus:
+UPDATE SyncQueue SET status = ? WHERE id = ?;
+
+deleteSyncItem:
+DELETE FROM SyncQueue WHERE id = ?;
+
+clearAll:
+DELETE FROM SyncQueue;

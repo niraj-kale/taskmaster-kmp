@@ -7,6 +7,6 @@ import com.taskmaster.db.TaskMasterDatabase
 
 actual class DatabaseDriverFactory(private val context: Context) {
     actual fun createDriver(): SqlDriver {
-        return AndroidSqliteDriver(TaskMasterDatabase.Schema, context, "taskmaster.db")
+        return AndroidSqliteDriver(TaskMasterDatabase.Schema, context, "taskmaster_v2.db")
     }
 }
