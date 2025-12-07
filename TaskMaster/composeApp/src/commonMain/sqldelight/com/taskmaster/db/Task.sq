@@ -1,0 +1,28 @@
+CREATE TABLE TaskEntity (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    isCompleted INTEGER NOT NULL DEFAULT 0,
+    createdAt INTEGER NOT NULL,
+    userId TEXT NOT NULL
+);
+
+getTasks:
+SELECT * FROM TaskEntity WHERE userId = ?;
+
+getTaskById:
+SELECT * FROM TaskEntity WHERE id = ?;
+
+insertTask:
+INSERT OR REPLACE INTO TaskEntity (id, title, description, isCompleted, createdAt, userId)
+VALUES (?, ?, ?, ?, ?, ?);
+
+updateTask:
+UPDATE TaskEntity SET title = ?, description = ?, isCompleted = ?, createdAt = ?, userId = ?
+WHERE id = ?;
+
+deleteTask:
+DELETE FROM TaskEntity WHERE id = ?;
+
+clearAll:
+DELETE FROM TaskEntity;
